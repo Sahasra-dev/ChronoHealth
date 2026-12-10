@@ -105,15 +105,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            nohup appium --address 127.0.0.1 --port 4723 --log-level error > /tmp/appium.log 2>&1 &
-            for i in $(seq 1 30); do
-              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
-                break
-              fi
-              sleep 2
-            done
-            python -m pytest tests/appium/test_appium_300.py -v --tb=short
+          script: bash tests/run_appium_ci.sh
 
       - name: Generate Excel Test Report (1200 cases)
         if: always()
@@ -130,8 +122,12 @@ jobs:
               if p.exists():
                   d = json.loads(p.read_text())
                   print(f"- **{s.title()}**: {d['passed']}/{d['total']} passed, {d['failed']} failed")
+                  if d["failed"] > 0 or d["total"] != 300:
+                      fails = [f"{c['id']}: {c['details'][:140]}" for c in d.get("cases", []) if c.get("status") != "PASS"][:5]
+                      print(f"::error::{s.title()} failed ({d['passed']}/{d['total']}): " + " | ".join(fails))
               else:
                   print(f"- **{s.title()}**: missing")
+                  print(f"::error::{s.title()} results JSON missing")
           EOF
 
       - name: Upload Excel Test Report Artifact
