@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChronoHealth</string>
+    <string name="title_activity_main">ChronoHealth</string>
+    <string name="package_name">com.chronohealth.app</string>
+    <string name="custom_url_scheme">com.chronohealth.app</string>
+</resources>

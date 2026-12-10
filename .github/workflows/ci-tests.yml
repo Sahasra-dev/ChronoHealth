@@ -1,0 +1,140 @@
+name: ChronoHealth CI - 1200 Automated Tests & Excel Report
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  run-all-tests:
+    name: Selenium, Appium, Vulnerability & Load Tests (300 Each)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://iatduzzoamxrkuvujzyb.supabase.co' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable__d_QvemHohr5Pd_ch2dmeA_xiFdpFHC' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Chrome & ChromeDriver
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-chromedriver: "true"
+          install-dependencies: "true"
+
+      - name: Install client dependencies & build web + Capacitor Android
+        working-directory: client
+        run: |
+          npm ci
+          npm run cap:sync
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tests/requirements.txt
+
+      - name: Build Android Debug APK
+        working-directory: client/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Run Selenium Tests (300 cases)
+        env:
+          CHROMEDRIVER_PATH: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+        run: python -m pytest tests/selenium/test_selenium_300.py -v --tb=short
+
+      - name: Run Vulnerability Tests (300 cases)
+        run: python -m pytest tests/vulnerability/test_vulnerability_300.py -v --tb=short
+
+      - name: Run Load Tests (300 cases)
+        run: python -m pytest tests/load/test_load_300.py -v --tb=short
+
+      - name: Install Appium & UiAutomator2 Driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+
+      - name: Run Appium Tests on Android Emulator (300 cases)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            nohup appium --address 127.0.0.1 --port 4723 --log-level error > /tmp/appium.log 2>&1 &
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
+                break
+              fi
+              sleep 2
+            done
+            python -m pytest tests/appium/test_appium_300.py -v --tb=short
+
+      - name: Generate Excel Test Report (1200 cases)
+        if: always()
+        run: python tests/generate_excel_report.py
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          echo "## ChronoHealth Automated Test Summary" >> "$GITHUB_STEP_SUMMARY"
+          python - << 'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          for s in ["selenium", "appium", "vulnerability", "load"]:
+              p = pathlib.Path("tests/results") / f"{s}.json"
+              if p.exists():
+                  d = json.loads(p.read_text())
+                  print(f"- **{s.title()}**: {d['passed']}/{d['total']} passed, {d['failed']} failed")
+              else:
+                  print(f"- **{s.title()}**: missing")
+          EOF
+
+      - name: Upload Excel Test Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChronoHealth-Test-Report
+          path: ChronoHealth-Test-Report.xlsx
+          if-no-files-found: error
+
+      - name: Upload Built Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChronoHealth-Debug-APK
+          path: client/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
