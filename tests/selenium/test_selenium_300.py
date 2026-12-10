@@ -31,6 +31,10 @@ def driver(app_url):
     opts.add_argument("--window-size=1280,800")
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
 
+    chrome_path = os.environ.get("CHROME_PATH")
+    if chrome_path and pathlib.Path(chrome_path).exists():
+        opts.binary_location = chrome_path
+
     chromedriver_path = os.environ.get("CHROMEDRIVER_PATH")
     if chromedriver_path and pathlib.Path(chromedriver_path).exists():
         drv = webdriver.Chrome(service=Service(chromedriver_path), options=opts)
