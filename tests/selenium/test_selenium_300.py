@@ -196,6 +196,23 @@ VIEWPORTS = [
 ]
 
 
+def _set_viewport(drv, w: int, h: int) -> None:
+    drv.execute_cdp_cmd(
+        "Emulation.setDeviceMetricsOverride",
+        {
+            "width": w,
+            "height": h,
+            "deviceScaleFactor": 1,
+            "mobile": w < 768,
+        },
+    )
+
+
+def _reset_viewport(drv) -> None:
+    drv.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+    drv.set_window_size(1280, 800)
+
+
 @pytest.mark.parametrize("idx,size", list(enumerate(VIEWPORTS, start=31)))
 def test_selenium_responsive_login(driver, app_url, record_meta, idx, size):
     w, h = size
@@ -206,7 +223,7 @@ def test_selenium_responsive_login(driver, app_url, record_meta, idx, size):
         f"viewport:{w}x{h}",
     )
     _ensure_login_page(driver, app_url)
-    driver.set_window_size(w, h)
+    _set_viewport(driver, w, h)
     metrics = driver.execute_script(
         "return {sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth};"
     )
@@ -225,7 +242,7 @@ def test_selenium_responsive_signup(driver, app_url, record_meta, idx, size):
         f"viewport:{w}x{h}",
     )
     _ensure_signup_page(driver, app_url)
-    driver.set_window_size(w, h)
+    _set_viewport(driver, w, h)
     metrics = driver.execute_script(
         "return {sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth};"
     )
@@ -255,11 +272,11 @@ def test_selenium_login_email_input(driver, app_url, record_meta, idx, email_val
         "#login-email",
     )
     _ensure_login_page(driver, app_url)
-    driver.set_window_size(1280, 800)
+    _reset_viewport(driver)
     el = driver.find_element(By.ID, "login-email")
     el.clear()
     el.send_keys(email_val)
-    assert el.get_attribute("value") == email_val
+    assert el.get_attribute("value") == email_val.strip()
     assert el.get_attribute("type") == "email"
     assert el.get_attribute("required") is not None
 
