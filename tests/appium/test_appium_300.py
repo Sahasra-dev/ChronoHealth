@@ -2,6 +2,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 import urllib.parse
 import pytest
 from appium import webdriver
@@ -58,7 +59,19 @@ def appium_driver(app_url):
         },
     )
 
-    drv = webdriver.Remote(appium_url, options=opts)
+    drv = None
+    last_err = None
+    for attempt in range(3):
+        try:
+            drv = webdriver.Remote(appium_url, options=opts)
+            break
+        except Exception as exc:
+            last_err = exc
+            subprocess.run(["adb", "shell", "am", "force-stop", CHROME_PKG], check=False)
+            time.sleep(5)
+    if drv is None:
+        raise last_err
+
     drv.set_page_load_timeout(25)
     drv.get(app_url)
     WebDriverWait(drv, 25).until(
@@ -81,6 +94,10 @@ def _dismiss_alert_if_present(drv, wait_seconds: float = 0.0) -> str:
 
 
 def _tap_element(drv, by, locator) -> None:
+    try:
+        drv.hide_keyboard()
+    except Exception:
+        pass
     el = WebDriverWait(drv, 10).until(EC.presence_of_element_located((by, locator)))
     drv.execute_script("arguments[0].scrollIntoView({block: 'center'});", el)
     el.click()
