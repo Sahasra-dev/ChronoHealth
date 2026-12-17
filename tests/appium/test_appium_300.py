@@ -62,7 +62,7 @@ def appium_driver(app_url):
     drv.set_page_load_timeout(25)
     drv.get(app_url)
     WebDriverWait(drv, 25).until(
-        EC.presence_of_element_located((By.ID, "login-email"))
+        EC.presence_of_element_located((By.CSS_SELECTOR, "#login-email"))
     )
     yield drv
     drv.quit()
@@ -80,24 +80,24 @@ def _dismiss_alert_if_present(drv) -> str:
 
 def _ensure_login(drv, app_url):
     _dismiss_alert_if_present(drv)
-    if drv.find_elements(By.ID, "login-email"):
+    if drv.find_elements(By.CSS_SELECTOR, "#login-email"):
         return
     sign_in_btns = drv.find_elements(By.XPATH, "//button[normalize-space()='Sign in']")
     if sign_in_btns:
         sign_in_btns[0].click()
         WebDriverWait(drv, 10).until(
-            EC.presence_of_element_located((By.ID, "login-email"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#login-email"))
         )
     else:
         drv.get(app_url)
         WebDriverWait(drv, 10).until(
-            EC.presence_of_element_located((By.ID, "login-email"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#login-email"))
         )
 
 
 def _ensure_signup(drv, app_url):
     _dismiss_alert_if_present(drv)
-    if drv.find_elements(By.ID, "signup-name"):
+    if drv.find_elements(By.CSS_SELECTOR, "#signup-name"):
         return
     _ensure_login(drv, app_url)
     btn = WebDriverWait(drv, 10).until(
@@ -105,7 +105,7 @@ def _ensure_signup(drv, app_url):
     )
     btn.click()
     WebDriverWait(drv, 10).until(
-        EC.presence_of_element_located((By.ID, "signup-name"))
+        EC.presence_of_element_located((By.CSS_SELECTOR, "#signup-name"))
     )
 
 
@@ -163,13 +163,13 @@ def test_appium_mobile_login_ui(appium_driver, app_url, record_meta, tc_id, num)
     idx = num - 41
     if idx < 15:
         record_meta(tc_id, "Mobile Login UI", f"Verify email & password inputs rendered & enabled (#{idx+1})", "#login-email/#login-password")
-        email_el = appium_driver.find_element(By.ID, "login-email")
-        pwd_el = appium_driver.find_element(By.ID, "login-password")
+        email_el = appium_driver.find_element(By.CSS_SELECTOR, "#login-email")
+        pwd_el = appium_driver.find_element(By.CSS_SELECTOR, "#login-password")
         assert email_el.is_displayed() and email_el.is_enabled()
         assert pwd_el.is_displayed() and pwd_el.is_enabled()
     elif idx < 30:
         record_meta(tc_id, "Mobile Login UI", f"Verify interactive buttons visible on mobile (#{idx-14})", "button")
-        btns = appium_driver.find_elements(By.TAG_NAME, "button")
+        btns = appium_driver.find_elements(By.CSS_SELECTOR, "button")
         assert len(btns) >= 4
         assert all(b.is_displayed() for b in btns)
     elif idx < 45:
@@ -180,7 +180,7 @@ def test_appium_mobile_login_ui(appium_driver, app_url, record_meta, tc_id, num)
         ]
         kw = keywords[idx - 30]
         record_meta(tc_id, "Mobile Content Check", f"Mobile DOM contains '{kw}'", kw)
-        assert kw.lower() in appium_driver.find_element(By.TAG_NAME, "body").text.lower()
+        assert kw.lower() in appium_driver.find_element(By.CSS_SELECTOR, "body").text.lower()
     else:
         record_meta(tc_id, "Mobile Viewport Bounds", f"Mobile PWA fits viewport without horizontal overflow (#{idx-44})", "scrollWidth")
         metrics = appium_driver.execute_script(
@@ -205,7 +205,7 @@ def test_appium_login_email_entry(appium_driver, app_url, record_meta, idx, emai
         "#login-email",
     )
     _ensure_login(appium_driver, app_url)
-    el = appium_driver.find_element(By.ID, "login-email")
+    el = appium_driver.find_element(By.CSS_SELECTOR, "#login-email")
     el.clear()
     el.send_keys(email_val)
     assert el.get_attribute("value") == email_val
@@ -220,7 +220,7 @@ def test_appium_login_password_entry(appium_driver, app_url, record_meta, idx, p
         "#login-password",
     )
     _ensure_login(appium_driver, app_url)
-    el = appium_driver.find_element(By.ID, "login-password")
+    el = appium_driver.find_element(By.CSS_SELECTOR, "#login-password")
     el.clear()
     el.send_keys(pwd_val)
     assert el.get_attribute("value") == pwd_val
@@ -235,7 +235,7 @@ def test_appium_password_show_hide_tap(appium_driver, app_url, record_meta, idx)
         "Show/Hide button",
     )
     _ensure_login(appium_driver, app_url)
-    el = appium_driver.find_element(By.ID, "login-password")
+    el = appium_driver.find_element(By.CSS_SELECTOR, "#login-password")
     if el.get_attribute("type") == "text":
         appium_driver.find_element(By.XPATH, "//button[normalize-space()='Hide']").click()
     assert el.get_attribute("type") == "password"
@@ -258,8 +258,8 @@ def test_appium_signup_screen_fields(appium_driver, app_url, record_meta, idx):
     )
     _ensure_signup(appium_driver, app_url)
     for fid in ("signup-name", "signup-email", "signup-password", "signup-confirm-password"):
-        assert appium_driver.find_element(By.ID, fid).is_displayed()
-    assert "create your account" in appium_driver.find_element(By.TAG_NAME, "h2").text.lower()
+        assert appium_driver.find_element(By.CSS_SELECTOR, f"#{fid}").is_displayed()
+    assert "create your account" in appium_driver.find_element(By.CSS_SELECTOR, "h2").text.lower()
 
 
 @pytest.mark.parametrize("idx", list(range(191, 211)))
@@ -272,8 +272,8 @@ def test_appium_signup_name_and_email_inputs(appium_driver, app_url, record_meta
         "#signup-name/#signup-email",
     )
     _ensure_signup(appium_driver, app_url)
-    name_el = appium_driver.find_element(By.ID, "signup-name")
-    email_el = appium_driver.find_element(By.ID, "signup-email")
+    name_el = appium_driver.find_element(By.CSS_SELECTOR, "#signup-name")
+    email_el = appium_driver.find_element(By.CSS_SELECTOR, "#signup-email")
     name_el.clear()
     name_el.send_keys(f"Akshaya User {n}")
     email_el.clear()
@@ -292,14 +292,14 @@ def test_appium_signup_mismatch_handling(appium_driver, app_url, record_meta, id
         "Create account validation",
     )
     _ensure_signup(appium_driver, app_url)
-    appium_driver.find_element(By.ID, "signup-name").clear()
-    appium_driver.find_element(By.ID, "signup-name").send_keys("Test Patient")
-    appium_driver.find_element(By.ID, "signup-email").clear()
-    appium_driver.find_element(By.ID, "signup-email").send_keys("patient@example.com")
-    appium_driver.find_element(By.ID, "signup-password").clear()
-    appium_driver.find_element(By.ID, "signup-password").send_keys(f"StrongPass{n}A")
-    appium_driver.find_element(By.ID, "signup-confirm-password").clear()
-    appium_driver.find_element(By.ID, "signup-confirm-password").send_keys(f"StrongPass{n}B")
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-name").clear()
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-name").send_keys("Test Patient")
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-email").clear()
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-email").send_keys("patient@example.com")
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-password").clear()
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-password").send_keys(f"StrongPass{n}A")
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-confirm-password").clear()
+    appium_driver.find_element(By.CSS_SELECTOR, "#signup-confirm-password").send_keys(f"StrongPass{n}B")
     appium_driver.find_element(By.XPATH, "//button[normalize-space()='Create account']").click()
     alert_text = _dismiss_alert_if_present(appium_driver)
     assert "do not match" in alert_text.lower()
@@ -315,7 +315,7 @@ def test_appium_signup_to_login_roundtrip(appium_driver, app_url, record_meta, i
     )
     _ensure_signup(appium_driver, app_url)
     _ensure_login(appium_driver, app_url)
-    assert appium_driver.find_element(By.ID, "login-email").is_displayed()
+    assert appium_driver.find_element(By.CSS_SELECTOR, "#login-email").is_displayed()
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +369,7 @@ def test_appium_mobile_xss_resilience(appium_driver, app_url, record_meta, idx, 
     )
     _ensure_login(appium_driver, app_url)
     appium_driver.execute_script("window.__xss = 0;")
-    el = appium_driver.find_element(By.ID, "login-email")
+    el = appium_driver.find_element(By.CSS_SELECTOR, "#login-email")
     el.clear()
     el.send_keys(payload)
     _dismiss_alert_if_present(appium_driver)
