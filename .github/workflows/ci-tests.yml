@@ -105,7 +105,7 @@ jobs:
         run: |
           echo "## ChronoHealth Automated Test Summary" >> "$GITHUB_STEP_SUMMARY"
           python - << 'EOF' >> "$GITHUB_STEP_SUMMARY"
-          import json, pathlib
+          import json, pathlib, sys
           for s in ["selenium", "appium", "vulnerability", "load"]:
               p = pathlib.Path("tests/results") / f"{s}.json"
               if p.exists():
@@ -113,10 +113,10 @@ jobs:
                   print(f"- **{s.title()}**: {d['passed']}/{d['total']} passed, {d['failed']} failed")
                   if d["failed"] > 0 or d["total"] != 300:
                       fails = [f"{c['id']}: {c['details'][:140]}" for c in d.get("cases", []) if c.get("status") != "PASS"][:5]
-                      print(f"::error::{s.title()} failed ({d['passed']}/{d['total']}): " + " | ".join(fails))
+                      print(f"::error::{s.title()} failed ({d['passed']}/{d['total']}): " + " | ".join(fails), file=sys.stderr)
               else:
                   print(f"- **{s.title()}**: missing")
-                  print(f"::error::{s.title()} results JSON missing")
+                  print(f"::error::{s.title()} results JSON missing", file=sys.stderr)
           EOF
 
       - name: Upload Excel Test Report Artifact

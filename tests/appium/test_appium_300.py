@@ -48,7 +48,14 @@ def appium_driver(app_url):
     opts.set_capability("appium:newCommandTimeout", 300)
     opts.set_capability(
         "goog:chromeOptions",
-        {"args": ["--no-first-run", "--no-default-browser-check", "--disable-fre"]},
+        {
+            "args": [
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-fre",
+                "--no-sandbox",
+            ]
+        },
     )
 
     drv = webdriver.Remote(appium_url, options=opts)

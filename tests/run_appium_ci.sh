@@ -23,4 +23,17 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-python -m pytest tests/appium/test_appium_300.py -v --tb=short
+set +e
+python -m pytest tests/appium/test_appium_300.py -v --tb=short > /tmp/pytest_appium.log 2>&1
+rc=$?
+set -e
+
+cat /tmp/pytest_appium.log
+
+if [ "$rc" -ne 0 ]; then
+  err_summary=$(grep -E "^(E |FAILED |ERROR )" /tmp/pytest_appium.log | head -n 8 | tr '\n' ' ' | cut -c1-500)
+  echo "::error::Appium pytest exited $rc: $err_summary"
+  tail -n 30 /tmp/appium.log || true
+fi
+
+exit "$rc"
