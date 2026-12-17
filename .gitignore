@@ -16,12 +16,8 @@ __pycache__/
 tests/results/
 *.xlsx
 
-# Android local / build outputs
-client/android/local.properties
-client/android/.gradle/
-client/android/build/
-client/android/app/build/
-client/android/capacitor-cordova-android-plugins/build/
+# Build artifacts
+client/android/
 *.apk
 *.aab
 *.keystore

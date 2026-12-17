@@ -2,8 +2,11 @@
 set -euo pipefail
 
 adb wait-for-device
+adb shell input keyevent 82 || true
 
-nohup appium --address 127.0.0.1 --port 4723 --log-level info > /tmp/appium.log 2>&1 &
+mkdir -p /tmp/appium-chromedriver
+
+nohup appium --address 127.0.0.1 --port 4723 --allow-insecure="*:chromedriver_autodownload" --log-level info > /tmp/appium.log 2>&1 &
 
 ready=0
 for i in $(seq 1 30); do

@@ -1,0 +1,20 @@
+{
+  "name": "ChronoHealth - Personal Health & AI Symptom Tracker",
+  "short_name": "ChronoHealth",
+  "description": "Track symptoms, sleep, mood, and AI-powered flare-up forecasts across web and mobile.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d9488",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,8 +1,0 @@
-{
-  "appId": "com.chronohealth.app",
-  "appName": "ChronoHealth",
-  "webDir": "dist",
-  "server": {
-    "androidScheme": "https"
-  }
-}
