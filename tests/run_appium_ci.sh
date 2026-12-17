@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eu
 
 adb wait-for-device
 adb shell input keyevent 82 || true
+adb shell dumpsys package com.android.chrome | grep -m1 versionName || true
 
 mkdir -p /tmp/appium-chromedriver
 
@@ -31,9 +32,9 @@ set -e
 cat /tmp/pytest_appium.log
 
 if [ "$rc" -ne 0 ]; then
-  err_summary=$(grep -E "^(E |FAILED |ERROR )" /tmp/pytest_appium.log | head -n 8 | tr '\n' ' ' | cut -c1-500)
-  echo "::error::Appium pytest exited $rc: $err_summary"
-  tail -n 30 /tmp/appium.log || true
+  err_summary=$(grep -E "^E   " /tmp/pytest_appium.log | head -n 5 | tr '\n' ' ' | cut -c1-450 || true)
+  echo "::error::Appium pytest rc=$rc: $err_summary"
+  tail -n 35 /tmp/appium.log || true
 fi
 
 exit "$rc"

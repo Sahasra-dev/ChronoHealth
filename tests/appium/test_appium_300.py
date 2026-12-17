@@ -41,8 +41,8 @@ def appium_driver(app_url):
     opts.automation_name = "UiAutomator2"
     opts.device_name = os.environ.get("ANDROID_DEVICE_NAME", "Android Emulator")
     opts.set_capability("browserName", "Chrome")
+    opts.set_capability("appium:chromedriverAutodownload", True)
     opts.set_capability("appium:chromedriverExecutableDir", cd_dir)
-    opts.set_capability("appium:chromedriverChromeMappingFile", f"{cd_dir}/mapping.json")
     opts.set_capability("appium:uiautomator2ServerLaunchTimeout", 90000)
     opts.set_capability("appium:adbExecTimeout", 60000)
     opts.set_capability("appium:newCommandTimeout", 300)
