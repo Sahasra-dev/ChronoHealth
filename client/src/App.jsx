@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Timeline from "./pages/Timeline.jsx";
 import Patterns from "./pages/Patterns.jsx";
+import MLForecast from "./pages/MLForecast.jsx";
 import Reports from "./pages/Reports.jsx";
 import LogSymptoms from "./pages/LogSymptoms.jsx";
 import Login from "./pages/Login.jsx";
@@ -759,6 +760,7 @@ function App() {
             recentLogs={recentLogs}
             openSymptomForm={openSymptomForm}
             handleDeleteSymptom={handleDeleteSymptom}
+            onNavigate={handleNavigate}
             footer={footer}
           />
         ) : activePage === "Timeline" ? (
@@ -769,6 +771,13 @@ function App() {
           />
         ) : activePage === "Patterns" ? (
           <Patterns recentLogs={recentLogs} footer={footer} />
+        ) : activePage === "AI Forecast" ? (
+          <MLForecast
+            recentLogs={recentLogs}
+            profile={profile}
+            onNavigate={handleNavigate}
+            footer={footer}
+          />
         ) : activePage === "Reports" ? (
           <Reports recentLogs={recentLogs} footer={footer} />
         ) : (

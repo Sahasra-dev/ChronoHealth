@@ -9,6 +9,10 @@ import {
   YAxis,
   Tooltip,
 } from "recharts";
+import {
+  predictHealthForecast,
+  trainPersonalTransferModel,
+} from "../ml/symptomPredictor.js";
 
 function getDate(log) {
   const rawDate = log.date || log.createdAt || log.timestamp;
@@ -63,7 +67,12 @@ function StatCard({ icon, title, value, subtitle, iconStyle }) {
   );
 }
 
-export default function Dashboard({ recentLogs = [], footer }) {
+export default function Dashboard({
+  recentLogs = [],
+  profile = {},
+  onNavigate,
+  footer,
+}) {
   const logs = useMemo(() => {
     return [...recentLogs].sort((a, b) => {
       return (getDate(b)?.getTime() ?? 0) - (getDate(a)?.getTime() ?? 0);
@@ -151,6 +160,12 @@ export default function Dashboard({ recentLogs = [], footer }) {
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     return sorted[0]?.[0] || "—";
   }, [logs]);
+
+  const mlPreview = useMemo(() => {
+    const model = trainPersonalTransferModel(logs, profile, 120);
+    const forecast = predictHealthForecast(model, logs, {}, profile);
+    return { model, forecast };
+  }, [logs, profile]);
 
   const greeting = (() => {
     const hour = new Date().getHours();
@@ -336,13 +351,31 @@ export default function Dashboard({ recentLogs = [], footer }) {
               </div>
 
               <div className="rounded-xl border border-teal-100 bg-teal-50/70 p-4">
-                <p className="text-sm font-semibold text-teal-900">
-                  Keep your records consistent
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-teal-900">
+                    ChronoAI Flare-Up Forecast
+                  </p>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-teal-700 shadow-sm">
+                    {mlPreview.forecast.flareProbabilityPct}% risk
+                  </span>
+                </div>
                 <p className="mt-1 text-sm leading-5 text-teal-800">
-                  Regular logs can help you and your healthcare professional
-                  review changes over time.
+                  Predicted intensity:{" "}
+                  <strong>{mlPreview.forecast.predictedIntensity}/10</strong> (
+                  {mlPreview.model.mode === "personalized"
+                    ? `personalized on ${mlPreview.model.personalSampleCount} logs`
+                    : "pretrained ML baseline"}
+                  ).
                 </p>
+                {typeof onNavigate === "function" && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("AI Forecast")}
+                    className="mt-3 text-xs font-semibold text-teal-700 underline-offset-2 hover:underline"
+                  >
+                    Open What-If Simulator &rarr;
+                  </button>
+                )}
               </div>
             </div>
           </section>

@@ -6,6 +6,7 @@ const navigationItems = [
   "Log Symptoms",
   "Timeline",
   "Patterns",
+  "AI Forecast",
   "Reports",
   "Profile",
 ]

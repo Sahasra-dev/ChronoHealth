@@ -1,0 +1,96 @@
+{
+  "model_name": "ChronoAI Dual-Head Health Forecaster",
+  "version": "1.0.0",
+  "algorithm": "StandardScaler + L2 Ridge Regressor + L2 Logistic Flare Classifier",
+  "feature_names": [
+    "sleep_hours",
+    "sleep_deficit",
+    "mood_score",
+    "recent_avg_intensity",
+    "intensity_momentum",
+    "stress_score",
+    "caffeine_score",
+    "activity_score",
+    "is_evening_or_night",
+    "is_weekend"
+  ],
+  "feature_labels": {
+    "sleep_hours": "Sleep duration (hrs)",
+    "sleep_deficit": "Sleep deficit vs usual",
+    "mood_score": "Mood wellbeing (1-5)",
+    "recent_avg_intensity": "Recent 3-day avg intensity",
+    "intensity_momentum": "Symptom upward trend",
+    "stress_score": "Stress level (1-3)",
+    "caffeine_score": "Caffeine intake (0-2)",
+    "activity_score": "Physical activity (1-3)",
+    "is_evening_or_night": "Evening / night timing",
+    "is_weekend": "Weekend pattern"
+  },
+  "scaler": {
+    "means": [
+      6.7106,
+      1.086288,
+      2.979167,
+      4.800438,
+      -0.011054,
+      2.056667,
+      0.974167,
+      1.988333,
+      0.445,
+      0.266667
+    ],
+    "stds": [
+      1.430026,
+      1.142647,
+      1.202941,
+      1.954511,
+      1.40907,
+      0.725228,
+      0.72984,
+      0.736454,
+      0.496966,
+      0.442217
+    ]
+  },
+  "intensity_regressor": {
+    "bias": 6.094996,
+    "weights": [
+      -0.215818,
+      0.589882,
+      -0.551521,
+      0.832856,
+      0.479987,
+      0.415798,
+      0.105414,
+      -0.15009,
+      0.1237,
+      -0.067964
+    ]
+  },
+  "flare_classifier": {
+    "threshold_intensity": 6.8,
+    "bias": -1.144266,
+    "weights": [
+      -0.449112,
+      0.762102,
+      -0.801743,
+      1.139574,
+      0.658113,
+      0.603545,
+      0.144806,
+      -0.257989,
+      0.152804,
+      -0.095513
+    ]
+  },
+  "cv_metrics": {
+    "cv_folds": 5,
+    "training_samples": 2400,
+    "flare_prevalence": 0.3354,
+    "intensity_mae": 0.682,
+    "intensity_rmse": 0.8558,
+    "intensity_r2": 0.7472,
+    "flare_accuracy": 0.8492,
+    "flare_roc_auc": 0.9245
+  }
+}
