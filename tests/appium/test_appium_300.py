@@ -68,14 +68,22 @@ def appium_driver(app_url):
     drv.quit()
 
 
-def _dismiss_alert_if_present(drv) -> str:
+def _dismiss_alert_if_present(drv, wait_seconds: float = 0.0) -> str:
     try:
+        if wait_seconds > 0:
+            WebDriverWait(drv, wait_seconds).until(EC.alert_is_present())
         alert = drv.switch_to.alert
         txt = alert.text
         alert.accept()
         return txt
-    except NoAlertPresentException:
+    except Exception:
         return ""
+
+
+def _tap_element(drv, by, locator) -> None:
+    el = WebDriverWait(drv, 10).until(EC.presence_of_element_located((by, locator)))
+    drv.execute_script("arguments[0].scrollIntoView({block: 'center'});", el)
+    el.click()
 
 
 def _ensure_login(drv, app_url):
@@ -237,11 +245,20 @@ def test_appium_password_show_hide_tap(appium_driver, app_url, record_meta, idx)
     _ensure_login(appium_driver, app_url)
     el = appium_driver.find_element(By.CSS_SELECTOR, "#login-password")
     if el.get_attribute("type") == "text":
-        appium_driver.find_element(By.XPATH, "//button[normalize-space()='Hide']").click()
+        _tap_element(appium_driver, By.XPATH, "//button[normalize-space()='Hide']")
+        WebDriverWait(appium_driver, 5).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, "#login-password").get_attribute("type") == "password"
+        )
     assert el.get_attribute("type") == "password"
-    appium_driver.find_element(By.XPATH, "//button[normalize-space()='Show']").click()
+    _tap_element(appium_driver, By.XPATH, "//button[normalize-space()='Show']")
+    WebDriverWait(appium_driver, 5).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "#login-password").get_attribute("type") == "text"
+    )
     assert el.get_attribute("type") == "text"
-    appium_driver.find_element(By.XPATH, "//button[normalize-space()='Hide']").click()
+    _tap_element(appium_driver, By.XPATH, "//button[normalize-space()='Hide']")
+    WebDriverWait(appium_driver, 5).until(
+        lambda d: d.find_element(By.CSS_SELECTOR, "#login-password").get_attribute("type") == "password"
+    )
     assert el.get_attribute("type") == "password"
 
 
@@ -300,8 +317,8 @@ def test_appium_signup_mismatch_handling(appium_driver, app_url, record_meta, id
     appium_driver.find_element(By.CSS_SELECTOR, "#signup-password").send_keys(f"StrongPass{n}A")
     appium_driver.find_element(By.CSS_SELECTOR, "#signup-confirm-password").clear()
     appium_driver.find_element(By.CSS_SELECTOR, "#signup-confirm-password").send_keys(f"StrongPass{n}B")
-    appium_driver.find_element(By.XPATH, "//button[normalize-space()='Create account']").click()
-    alert_text = _dismiss_alert_if_present(appium_driver)
+    _tap_element(appium_driver, By.XPATH, "//button[normalize-space()='Create account']")
+    alert_text = _dismiss_alert_if_present(appium_driver, wait_seconds=5.0)
     assert "do not match" in alert_text.lower()
 
 
